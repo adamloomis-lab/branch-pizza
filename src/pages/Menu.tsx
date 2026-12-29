@@ -17,7 +17,7 @@ import {
 } from '../data/site'
 import { slug } from '../data/menuTags'
 import { pieSrc } from '../data/pies'
-import { addLine, changeQty, clearList, count, money, nice, total, useList } from '../lib/list'
+import { addLine, changeQty, clearList, count, money, nice, total, useList, type Line } from '../lib/list'
 import { useOrdering } from '../lib/ordering'
 import { OrderButton } from '../components/ui'
 import { StatusLine } from '../components/Status'
@@ -49,21 +49,144 @@ const fresh = [
   ['white-bacon-pizza', 'White pizza with chicken and bacon, held up at the bar'],
   ['classic-pepperoni', 'Pepperoni pizza cut in squares, held up at the bar'],
 ]
-const ASK = 'Plus your half and half. Ask us for that price.'
 const photo: Record<string, string> = {
   'Old World': 'old-world',
   'Chicken Bacon Ranch': 'chicken-bacon-ranch',
 }
 
+/** True for a moment after a tap, so the button you pressed can say "Added". */
+function useAdded() {
+  const [added, setAdded] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const flash = () => {
+    setAdded(true)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setAdded(false), 1500)
+  }
+  return [added, flash] as const
+}
+
 function Add({ name, detail, price, id }: { name: string; detail: string; price: number; id: string }) {
+  const qty = useList().find((l) => l.id === id)?.qty ?? 0
+  const [added, flash] = useAdded()
   return (
-    <button type="button" className="add" onClick={() => addLine({ id, name, detail, price })}>
+    <button
+      type="button"
+      className={`add ${qty ? 'on' : ''} ${added ? 'added' : ''}`}
+      onClick={() => {
+        addLine({ id, name, detail, price })
+        flash()
+      }}
+    >
       <span className="sr-only">Add {nice(name)} to your list: </span>
-      {detail && <small>{detail}</small>}
-      {price.toFixed(2)}
+      <span className="add-what">
+        {detail && <small>{detail}</small>}
+        {price.toFixed(2)}
+      </span>
+      <span className="add-yes" aria-hidden="true">
+        Added
+      </span>
       <i aria-hidden="true">+</i>
+      {qty > 0 && (
+        <b key={qty}>
+          {qty}
+          <span className="sr-only"> on your list</span>
+        </b>
+      )}
     </button>
   )
+}
+
+/** The bigger "add this to my list" button on the two build-it cards. */
+function AddBig({
+  label,
+  line,
+  className,
+  blocked,
+}: {
+  label: string
+  line: Omit<Line, 'qty'>
+  className: string
+  blocked?: string
+}) {
+  const qty = useList().find((l) => l.id === line.id)?.qty ?? 0
+  const [added, flash] = useAdded()
+  return (
+    <button
+      type="button"
+      className={`btn ${className}`}
+      disabled={!!blocked}
+      onClick={() => {
+        addLine(line)
+        flash()
+      }}
+    >
+      {blocked ?? (added ? `Added. ${qty} on your list` : `Add this ${label} to my list`)}
+    </button>
+  )
+}
+
+const allToppings = buildYourOwn.toppings
+  .replace(/\.$/, '')
+  .split(/, | and /)
+  .map((t) => t[0].toUpperCase() + t.slice(1))
+
+function BuildYourOwn({ size, label }: { size: PizzaSizeKey; label: string }) {
+  const [picked, setPicked] = useState<string[]>([])
+  const tops = allToppings.filter((t) => picked.includes(t))
+  const price = Number(buildYourOwn.prices[size])
+  return (
+    <div className="rounded-[2rem] bg-[var(--yellow)] p-7 lg:p-10">
+      <h2 className="h-md">Build your own.</h2>
+      <p className="mt-4 max-w-[34rem]">
+        A {label} cheese pizza is {money(price)}. Toppings are extra, and we’ll give you the full price when
+        you order. Want it Chicago style? Just ask. That’s extra too.
+      </p>
+      <fieldset className="mt-5">
+        <legend className="font-bold">Pick your toppings</legend>
+        <div className="tops mt-3">
+          {allToppings.map((t) => (
+            <label key={t}>
+              <input
+                type="checkbox"
+                checked={picked.includes(t)}
+                onChange={() =>
+                  setPicked(picked.includes(t) ? picked.filter((x) => x !== t) : [...picked, t])
+                }
+              />
+              <span>{t}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <AddBig
+          label={label}
+          className=""
+          line={{
+            id: `byo:${size}:${tops.join('+')}`,
+            name: tops.length ? `Build your own: ${tops.join(', ')}` : 'Build your own: plain cheese',
+            detail: label,
+            price,
+            more: tops.length ? 'toppings' : undefined,
+          }}
+        />
+        <p className="font-bold" role="status">
+          {money(price)}
+          {tops.length > 0 && ` plus ${tops.length} ${tops.length === 1 ? 'topping' : 'toppings'}`}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** What the running total can't include yet. */
+function extras(lines: Line[]) {
+  const half = lines.some((l) => l.more === 'half' || !l.price) && 'half and half'
+  const tops = lines.some((l) => l.more === 'toppings') && 'toppings'
+  const what = [half, tops].filter(Boolean).join(' and your ')
+  return what && `Plus your ${what}. We’ll give you the full price when you order.`
 }
 
 function Item({ it }: { it: MenuItem }) {
@@ -148,7 +271,7 @@ function HalfAndHalf({ label }: { label: string }) {
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {names.map((n, i) => (
-          <label key={n} className="font-bold">
+          <label className="font-bold">
             {n}
             <select
               className="half-pick"
@@ -164,21 +287,18 @@ function HalfAndHalf({ label }: { label: string }) {
           </label>
         ))}
       </div>
-      <button
-        type="button"
-        className="btn btn-white on-dark mt-5"
-        disabled={a === b}
-        onClick={() =>
-          addLine({
-            id: `half:${label}:${[a, b].sort().join('+')}`,
-            name: `Half ${a}, half ${b}`,
-            detail: label,
-            price: 0,
-          })
-        }
-      >
-        {a === b ? 'Pick two different pies' : `Add this ${label} to my list`}
-      </button>
+      <AddBig
+        label={label}
+        className="btn-white on-dark mt-5"
+        blocked={a === b ? 'Pick two different pies' : undefined}
+        line={{
+          id: `half:${label}:${[a, b].sort().join('+')}`,
+          name: `Half ${a}, half ${b}`,
+          detail: label,
+          price: 0,
+          more: 'half',
+        }}
+      />
     </div>
   )
 }
@@ -219,19 +339,7 @@ function Pizza() {
 
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
           <HalfAndHalf label={label} />
-          <div className="rounded-[2rem] bg-[var(--yellow)] p-7 lg:p-10">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <h2 className="h-md">Build your own.</h2>
-              <Add
-                id={`byo:${size}`}
-                name="Build your own, cheese to start"
-                detail={label}
-                price={Number(buildYourOwn.prices[size])}
-              />
-            </div>
-            <p className="mt-4">{buildYourOwn.toppings}</p>
-            <p className="mt-3 font-semibold">{buildYourOwn.note}</p>
-          </div>
+          <BuildYourOwn size={size} label={label} />
         </div>
       </div>
     </section>
@@ -248,7 +356,7 @@ function ListTray() {
     () =>
       lines.map((l) => `${l.qty} x ${nice(l.name)}${l.detail ? ` (${l.detail})` : ''}`).join('\n') +
       (total(lines) > 0 ? `\n${money(total(lines))} before tax` : '') +
-      (lines.some((l) => !l.price) ? `\n${ASK}` : ''),
+      (extras(lines) ? `\n${extras(lines)}` : ''),
     [lines],
   )
   const copy = async () => {
@@ -267,8 +375,10 @@ function ListTray() {
       </p>
       {n > 0 && (
         <button type="button" className="btn btn-red tray" onClick={() => dlg.current?.showModal()}>
-          Your list: {n}
-          {total(lines) > 0 && `, ${money(total(lines))}`}
+          <span key={n} className="bump">
+            See your list: {n}
+            {total(lines) > 0 && `, ${money(total(lines))}`}
+          </span>
         </button>
       )}
       <dialog
@@ -292,7 +402,7 @@ function ListTray() {
             </button>
           </div>
           {n === 0 ? (
-            <p className="lede mt-8">Nothing here yet. Tap a price on the menu to add it.</p>
+            <p className="lede mt-8">Nothing here yet. Tap a plus on the menu to add something.</p>
           ) : (
             <>
               <ul className="mt-6 flex-1">
@@ -304,7 +414,12 @@ function ListTray() {
                     <div>
                       <p className="text-xl font-bold leading-tight">{nice(l.name)}</p>
                       <p className="mt-0.5">
-                        {[l.detail, l.price ? money(l.price) : 'ask for the price']
+                        {[
+                          l.detail,
+                          l.price
+                            ? money(l.price) + (l.more === 'toppings' ? ' plus toppings' : '')
+                            : 'ask for the price',
+                        ]
                           .filter(Boolean)
                           .join(', ')}
                       </p>
@@ -332,7 +447,7 @@ function ListTray() {
                 ))}
               </ul>
               {total(lines) > 0 && <p className="display mt-8 text-5xl">{money(total(lines))}</p>}
-              {lines.some((l) => !l.price) && <p className="mt-4 font-semibold">{ASK}</p>}
+              {extras(lines) && <p className="mt-4 font-semibold">{extras(lines)}</p>}
               <p className="mt-2">
                 Before tax. This is a shopping list, not an order, so{' '}
                 {ordering === 'off'
@@ -393,7 +508,7 @@ export default function Menu() {
         <div className="wrap relative">
           <h1 className="h-xl max-w-[9ch]">What’ll it be?</h1>
           <p className="lede mt-6 max-w-[21rem] font-semibold sm:max-w-[27rem]">
-            <StatusLine />. Tap a price to add it to your list and see what it comes to.
+            <StatusLine />. Tap + to make your list, then call it in.
           </p>
         </div>
       </section>

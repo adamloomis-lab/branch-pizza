@@ -1356,6 +1356,95 @@ button {
   color: var(--ink);
   rotate: 180deg;
 }
+/* A tap says "Added" in place, then keeps a count on the button. */
+.add {
+  position: relative;
+}
+.add.on {
+  background: var(--ink);
+  color: var(--white);
+}
+.add.on i {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.add-what {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.add-yes {
+  position: absolute;
+  inset: 0 2.4rem 0 0.4rem;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+}
+.add.added .add-what {
+  visibility: hidden;
+}
+.add.added .add-yes {
+  visibility: visible;
+}
+.add b {
+  position: absolute;
+  top: -0.7rem;
+  right: -0.55rem;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding-inline: 0.35rem;
+  display: grid;
+  place-content: center;
+  border-radius: 99px;
+  background: var(--red);
+  color: var(--white);
+  font-size: 0.9375rem;
+  line-height: 1;
+  animation: pop 0.4s var(--turn);
+}
+@keyframes pop {
+  from {
+    scale: 0.4;
+    rotate: -90deg;
+  }
+}
+.tops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.tops label {
+  position: relative;
+  min-height: 2.75rem;
+  display: grid;
+  place-content: center;
+  padding: 0.25rem 0.95rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.1;
+  transition: background 0.2s, color 0.2s;
+}
+.tops input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.tops label:hover {
+  background: rgb(21 16 14 / 0.12);
+}
+.tops label:has(:checked) {
+  background: var(--ink);
+  color: var(--white);
+}
+.tops label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
 .add small {
   font-size: 0.9375rem;
   font-weight: 600;
@@ -1436,6 +1525,22 @@ button {
     box-shadow: none;
     background: var(--yellow);
     color: var(--ink);
+  }
+}
+@keyframes tray-in {
+  from {
+    translate: 0 40%;
+  }
+}
+.tray {
+  animation: tray-in 0.4s var(--turn);
+}
+.bump {
+  animation: bump 0.4s var(--turn);
+}
+@keyframes bump {
+  40% {
+    scale: 1.12;
   }
 }
 .list-dlg {
@@ -1586,6 +1691,22 @@ a[href^='tel'] {
     border-radius: 99px;
     border: 2px solid var(--ink);
     padding: 0.5rem 0.6rem 0.5rem 1.4rem;
+  }
+}
+
+/* The notice never sits on the list button. */
+body:has(.tray) .notice {
+  bottom: calc(var(--bar) + 3.4rem);
+}
+body:has(.tray) .foot {
+  padding-bottom: 5rem;
+}
+body:has(.tray):has(.notice) .foot {
+  padding-bottom: 11.5rem;
+}
+@media (min-width: 1024px) {
+  body:has(.tray) .notice {
+    inset: auto auto 1rem 1rem;
   }
 }
 

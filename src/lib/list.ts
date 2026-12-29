@@ -2,7 +2,7 @@
 // this browser tab only and is never sent anywhere.
 import { useSyncExternalStore } from 'react'
 
-export type Line = { id: string; name: string; detail: string; price: number; qty: number }
+export type Line = { id: string; name: string; detail: string; price: number; qty: number; more?: 'half' | 'toppings' }
 const KEY = 'branch-list'
 const EMPTY: Line[] = []
 let lines: Line[] = EMPTY
