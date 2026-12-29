@@ -10,8 +10,8 @@ manual price edits needed.
 1. **`.github/workflows/pos-sync.yml`** runs daily (and on-demand from the
    Actions tab).
 2. It runs **`scripts/pos-sync/sync.mjs`**, which:
-   - opens the POS ordering page in headless Chromium (Playwright) and captures
-     the `initial_data` menu feed (the same data the order page itself uses),
+   - asks the POS ordering page’s own data address for
+     the `initial_data` menu feed (the same data the order page uses, no browser),
    - maps each POS item to one of ours using **`scripts/pos-sync/pos-map.json`**,
    - writes the prices to **`src/data/pos-prices.json`**.
 3. If `pos-prices.json` changed, the workflow commits it. That push triggers the

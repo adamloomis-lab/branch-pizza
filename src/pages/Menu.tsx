@@ -1,390 +1,483 @@
-import { useState } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { ShoppingBag, Phone, Beer, Wine, Plus, Salad, Flame, Drumstick } from 'lucide-react'
-import Button from '../components/Button'
-import PizzaEstimator from '../components/PizzaEstimator'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import {
-  company,
-  specialtyPizzas,
+  barMenu,
   buildYourOwn,
+  company,
   pizzaSizes,
+  saladDressings,
+  specialtyPizzas,
   startersMenu,
   subsMenu,
-  barMenu,
-  saladDressings,
-  wingSauces,
   wingDryRubs,
-  type MenuItem,
+  wingSauces,
   type MenuGroup,
+  type MenuItem,
   type PizzaSizeKey,
-  type Drink,
 } from '../data/site'
+import { slug } from '../data/menuTags'
+import { pieSrc } from '../data/pies'
+import { addLine, changeQty, clearList, count, money, nice, total, useList } from '../lib/list'
+import { useOrdering } from '../lib/ordering'
+import { OrderButton } from '../components/ui'
+import { StatusLine } from '../components/Status'
 
-// Prominent chip card for the dressing / sauce / dry-rub lists.
-function FlavorCard({ icon: Icon, title, items }: { icon: LucideIcon; title: string; items: string[] }) {
+// "5 for 6.00 · 10 for 11.00" -> two things you can add
+function options(price = ''): { label: string; price: number }[] {
+  return price
+    .split('·')
+    .map((part) => {
+      const m = part.trim().match(/^(.*?)(?:\s+for)?\s*(\d+\.\d{2})$/)
+      return m
+        ? { label: /^\d+$/.test(m[1].trim()) ? `${m[1].trim()} pc` : m[1].trim(), price: Number(m[2]) }
+        : null
+    })
+    .filter((x): x is { label: string; price: number } => !!x)
+}
+
+const groups = [...startersMenu, ...subsMenu]
+const jump = [
+  { id: 'pizza', label: 'Pizza' },
+  ...['Starters', 'Wings', 'Salads', 'Subs', 'Dinners', 'Specials', 'Dessert', 'Beverages'].map((t) => ({
+    id: slug(t),
+    label: t === 'Beverages' ? 'Drinks' : t,
+  })),
+  { id: 'bar', label: 'The bar' },
+]
+const fresh = [
+  ['pepperoni-cup-rack', 'Pizza covered in crispy pepperoni cups, just out of the oven'],
+  ['white-bacon-pizza', 'White pizza with chicken and bacon, held up at the bar'],
+  ['classic-pepperoni', 'Pepperoni pizza cut in squares, held up at the bar'],
+]
+const ASK = 'Plus your half and half. Ask us for that price.'
+const photo: Record<string, string> = {
+  'Old World': 'old-world',
+  'Chicken Bacon Ranch': 'chicken-bacon-ranch',
+}
+
+function Add({ name, detail, price, id }: { name: string; detail: string; price: number; id: string }) {
   return (
-    <div className="card-brut reveal rounded-lg p-6 sm:p-7">
-      <h4 className="flex items-center gap-2 font-display text-headline-sm uppercase text-ink">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brick text-on-brick">
-          <Icon size={18} />
-        </span>
-        {title}
-      </h4>
-      <ul className="mt-5 flex flex-wrap gap-2.5">
-        {items.map((i) => (
-          <li
-            key={i}
-            className="rounded-full border-2 border-ink/12 bg-paper-3 px-4 py-2 font-cond text-sm font-semibold uppercase tracking-[0.03em] text-ink"
-          >
-            {i}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <button type="button" className="add" onClick={() => addLine({ id, name, detail, price })}>
+      <span className="sr-only">Add {nice(name)} to your list: </span>
+      {detail && <small>{detail}</small>}
+      {price.toFixed(2)}
+      <i aria-hidden="true">+</i>
+    </button>
   )
 }
 
-// Color-coded by style so each beer/wine stands out and the list is scannable.
-const DRINK_STYLES: Record<string, { c: string; on: string }> = {
-  'Light Lager': { c: '#ecd27a', on: '#1a1511' },
-  Lager: { c: '#e0a32f', on: '#1a1511' },
-  'Amber Lager': { c: '#b5701a', on: '#ffffff' },
-  IPA: { c: '#cc5a1e', on: '#ffffff' },
-  Wheat: { c: '#ecdda6', on: '#1a1511' },
-  'Golden Ale': { c: '#e8bc52', on: '#1a1511' },
-  Cider: { c: '#e0201e', on: '#ffffff' },
-  Seltzer: { c: '#2fa0a0', on: '#ffffff' },
-  Seasonal: { c: '#3a2a1a', on: '#ffffff' },
-  Red: { c: '#8a2330', on: '#ffffff' },
-  White: { c: '#d8c77e', on: '#1a1511' },
-  Blush: { c: '#e7a0a8', on: '#1a1511' },
-}
-
-function DrinkTile({ drink, kind }: { drink: Drink; kind: 'beer' | 'wine' }) {
-  const s = DRINK_STYLES[drink.style] ?? { c: '#e0a32f', on: '#1a1511' }
-  const Icon = kind === 'wine' ? Wine : Beer
+function Item({ it }: { it: MenuItem }) {
+  const opts = options(it.price)
   return (
-    <div className="card-brut card-brut-hover overflow-hidden rounded-lg">
-      <span className="block h-1.5 w-full" style={{ backgroundColor: s.c }} aria-hidden="true" />
-      <div className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <Icon size={18} style={{ color: s.c }} aria-hidden="true" />
-          <span
-            className="rounded-full px-2.5 py-0.5 font-cond text-[10px] font-bold uppercase tracking-[0.08em]"
-            style={{ backgroundColor: s.c, color: s.on }}
-          >
-            {drink.style}
-          </span>
-        </div>
-        <h4 className="mt-2.5 font-display text-[17px] uppercase leading-tight text-ink">{drink.name}</h4>
-      </div>
-    </div>
-  )
-}
-
-// A single price like "9.00" or "$2.50" (one clean number).
-const SINGLE_PRICE = /^\$?\s*\d+(?:\.\d+)?$/
-// Put a $ in front of the trailing number of a segment: "Small 6.25" -> "Small $6.25".
-const withDollar = (seg: string) => seg.trim().replace(/(\d+(?:\.\d+)?)\s*$/, '$$$1')
-
-// The shared menu card, name + description + price, used for every item on the page.
-function ItemCard({ item }: { item: MenuItem }) {
-  const p = item.price?.trim()
-  const single = !!p && SINGLE_PRICE.test(p)
-  const num = single ? p!.replace(/^\$\s*/, '') : null
-  const options = !single && p ? p.split('·').map((s) => s.trim()) : []
-
-  return (
-    <div className="card-brut flex items-start justify-between gap-5 rounded-lg p-5 sm:p-6">
-      <div className="min-w-0">
-        <h3 className="font-display text-headline-sm uppercase text-ink">{item.name}</h3>
-        {item.desc && <p className="mt-1.5 text-[14px] leading-relaxed text-ink-soft">{item.desc}</p>}
-        {options.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {options.map((o, i) => (
-              <span
-                key={i}
-                className="rounded-full border-2 border-ink/15 px-3 py-1 font-cond text-[13px] font-semibold uppercase tracking-[0.04em] text-ink"
-              >
-                {withDollar(o)}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-      {single && <span className="shrink-0 font-display text-3xl leading-none text-brick">${num}</span>}
-    </div>
-  )
-}
-
-// A category, heading + note + a grid of the shared item cards.
-function MenuBlock({ group }: { group: MenuGroup }) {
-  return (
-    <div className="reveal">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <h2 className="font-display text-headline-md uppercase text-ink md:text-[34px]">{group.title}</h2>
-        <span className="brick-rule block w-[56px]" />
-      </div>
-      {group.note && <p className="mt-4 max-w-3xl text-[13px] leading-relaxed text-ink-faint">{group.note}</p>}
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
-        {group.items.map((it) => (
-          <ItemCard key={it.name} item={it} />
+    <li className={`item ${opts.length > 1 ? 'multi' : ''}`} id={slug(it.name)}>
+      <h3>{nice(it.name)}</h3>
+      {it.desc && <p>{nice(it.desc)}</p>}
+      <div className="adds">
+        {opts.map((o) => (
+          <Add
+            key={o.label}
+            id={`${slug(it.name)}:${o.label}`}
+            name={it.name}
+            detail={o.label}
+            price={o.price}
+          />
         ))}
       </div>
-    </div>
+    </li>
   )
 }
 
-function SpecialtyPies() {
-  const [size, setSize] = useState<PizzaSizeKey>('14')
-  const active = pizzaSizes.find((s) => s.key === size)!
-  const byoPrice = buildYourOwn.prices[size]
-
+function Group({ title, tint, children }: { title: string; tint?: string; children?: React.ReactNode }) {
+  const g = groups.find((x) => x.title === title) as MenuGroup
   return (
-    <section className="paper-texture-soft bg-paper pt-16 pb-20 md:pt-20 md:pb-28">
-      <div className="container-x">
-        <div className="reveal mx-auto max-w-2xl text-center">
-          <p className="eyebrow">Hand-tossed, built to order</p>
-          <h2 className="mt-3 font-display text-headline-lg text-ink md:text-[44px]">Specialty Pies</h2>
-          <span className="brick-rule mx-auto mt-5 block w-[72px]" />
-          <p className="mt-5 text-body-md text-ink-soft">
-            Pick a size, every pie below updates to match. Most are also available on a 12″ gluten-free
-            cauliflower crust.
-          </p>
-        </div>
-      </div>
-
-      {/* Sticky size picker, the standout interaction */}
-      <div className="sticky top-[112px] z-30 mt-8 border-y-2 border-ink bg-paper-2/96 py-3 backdrop-blur lg:top-[144px]">
-        <div className="container-x">
-          <p className="mb-2 text-center font-cond text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-faint">
-            Choose your size
-          </p>
-          <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1.5 sm:gap-2">
-            {pizzaSizes.map((s) => {
-              const on = s.key === size
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setSize(s.key)}
-                  aria-pressed={on}
-                  className={`rounded-md border-2 px-1 py-2 text-center transition-all ${
-                    on
-                      ? 'border-ink bg-brick text-on-brick shadow-[3px_3px_0_0_var(--color-ink)]'
-                      : 'border-ink/15 bg-paper-2 text-ink hover:border-ink hover:bg-paper-3'
-                  }`}
-                >
-                  <span className="block font-display text-[15px] uppercase leading-none sm:text-lg">{s.label}</span>
-                  <span className={`mt-1 block text-[9px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] ${on ? 'text-white/85' : 'text-ink-faint'}`}>
-                    {s.sub}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div className="container-x">
-        {/* Pie cards, each showing the price for the selected size */}
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
-          {specialtyPizzas.map((p) => {
-            const price = p.prices[size]
-            return (
-              <div
-                key={p.name}
-                className={`card-brut flex items-start justify-between gap-5 rounded-lg p-5 sm:p-6 ${price ? '' : 'opacity-55'}`}
-              >
-                <div className="min-w-0">
-                  <h3 className="font-display text-headline-sm uppercase text-ink">{p.name}</h3>
-                  <p className="mt-1.5 text-[14px] leading-relaxed text-ink-soft">{p.desc}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  {price ? (
-                    <span className="font-display text-3xl leading-none text-brick">${price}</span>
-                  ) : (
-                    <span className="font-cond text-xs font-semibold uppercase text-ink-faint">No GF</span>
-                  )}
-                  <span className="mt-1 block font-cond text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
-                    {active.label}
-                  </span>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {/* Build Your Own, featured red callout sharing the selected size */}
-        <div className="card-red mt-6 rounded-lg p-7 md:flex md:items-center md:justify-between md:gap-8 md:p-9">
+    <section id={slug(title)} className="menu-sec" style={tint ? { background: tint } : undefined}>
+      <div className="wrap">
+        <div className={g.items.length > 4 ? undefined : 'sec-side'}>
           <div>
-            <p className="font-script text-xl text-white/90">Make it yours</p>
-            <h3 className="mt-1 font-display text-2xl uppercase md:text-3xl">Build Your Own Pizza</h3>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">
-              Start with our cheese base, then pile on any toppings you like. {buildYourOwn.note}
-            </p>
+            <h2 className="h-lg">{title === 'Beverages' ? 'Drinks' : title}</h2>
+            {g.note && <p className="lede mt-3 max-w-[42rem]">{g.note}</p>}
           </div>
-          <div className="mt-5 shrink-0 text-center md:mt-0">
-            <span className="font-display text-5xl leading-none">${byoPrice}</span>
-            <span className="mt-1 block font-cond text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
-              {active.label} base
-            </span>
-          </div>
+          <ul className={g.items.length > 4 ? 'items-2 mt-6' : 'mt-6 lg:mt-0'}>
+            {g.items.map((it) => (
+              <Item key={it.name} it={it} />
+            ))}
+          </ul>
         </div>
-
-        {/* Toppings list */}
-        <div className="card-brut mt-6 rounded-lg p-6">
-          <h4 className="flex items-center gap-2 font-cond text-headline-sm uppercase text-ink">
-            <Plus size={18} className="text-brick" /> Toppings
-          </h4>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">{buildYourOwn.toppings}</p>
-        </div>
-
-        {/* Interactive order estimator */}
-        <PizzaEstimator />
-
-        <p className="mt-6 text-center text-[12px] text-ink-faint">
-          Prices shown for reference and may change.{' '}
-          <a href={company.order.online} target="_blank" rel="noopener noreferrer" className="text-brick underline underline-offset-2">
-            Order online
-          </a>{' '}
-          for live pricing.
-        </p>
+        {children}
       </div>
     </section>
   )
 }
 
-// Group the flat category list into the page's textured background bands.
-const startersBlocks = startersMenu // Starters, Salads, Wings
-const subsBlocks = subsMenu.filter((g) => ['Subs', 'Dinners'].includes(g.title))
-const extrasBlocks = subsMenu.filter((g) => ['Specials', 'Dessert', 'Beverages'].includes(g.title))
+const Flavors = ({ title, list }: { title: string; list: string[] }) => (
+  <div>
+    <h3 className="h-md">{title}</h3>
+    <p className="lede mt-3">{list.join(', ')}.</p>
+  </div>
+)
 
-export default function Menu() {
+function SizePicker({ size, setSize }: { size: PizzaSizeKey; setSize: (s: PizzaSizeKey) => void }) {
+  return (
+    <fieldset>
+      <legend className="h-md display mb-4">What size?</legend>
+      <div className="seg">
+        {pizzaSizes.map((s) => (
+          <label key={s.key}>
+            <input type="radio" name="size" checked={size === s.key} onChange={() => setSize(s.key)} />
+            <span>{s.key === 'gf' ? '12″ cauliflower crust' : s.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function HalfAndHalf({ label }: { label: string }) {
+  const [two, setTwo] = useState(['Old World', 'Pickleback Pie'])
+  const [a, b] = two
+  const names = ['Your half', 'Their half']
+  return (
+    <div className="relative overflow-hidden rounded-[2rem] bg-[var(--red)] p-7 text-white lg:p-10">
+      <div className="split-pie" aria-hidden="true">
+        <img src={pieSrc('old-world', 480)} width={480} height={480} alt="" loading="lazy" />
+        <img src={pieSrc('pepperoni-pineapple', 480)} width={480} height={480} alt="" loading="lazy" />
+      </div>
+      <h2 className="h-md max-w-[13ch] pr-16">Can’t agree? Go half and half.</h2>
+      <p className="mt-4 max-w-[24rem] pr-6 sm:pr-0">
+        Pick any two. The price depends on the pair, so we’ll tell you when you call.
+      </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {names.map((n, i) => (
+          <label key={n} className="font-bold">
+            {n}
+            <select
+              className="half-pick"
+              value={two[i]}
+              onChange={(e) => setTwo(two.map((x, k) => (k === i ? e.target.value : x)))}
+            >
+              {specialtyPizzas.map((p) => (
+                <option key={p.name} value={p.name}>
+                  {nice(p.name)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="btn btn-white on-dark mt-5"
+        disabled={a === b}
+        onClick={() =>
+          addLine({
+            id: `half:${label}:${[a, b].sort().join('+')}`,
+            name: `Half ${a}, half ${b}`,
+            detail: label,
+            price: 0,
+          })
+        }
+      >
+        {a === b ? 'Pick two different pies' : `Add this ${label} to my list`}
+      </button>
+    </div>
+  )
+}
+
+function Pizza() {
+  const [size, setSize] = useState<PizzaSizeKey>('14')
+  const label = size === 'gf' ? '12″ cauliflower' : `${size}″`
+  return (
+    <section id="pizza" className="menu-sec">
+      <div className="wrap">
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="h-lg max-w-[12ch]">{specialtyPizzas.length} specialty pies.</h2>
+          <SizePicker size={size} setSize={setSize} />
+        </div>
+        <ul className="items-2 mt-8">
+          {specialtyPizzas.map((p) => {
+            const price = p.prices[size]
+            return (
+              <li key={p.name} className="item" id={slug(p.name)}>
+                <h3>
+                  {photo[p.name] && (
+                    <img src={pieSrc(photo[p.name], 480)} width={64} height={64} alt="" loading="lazy" />
+                  )}
+                  {nice(p.name)}
+                </h3>
+                <p>{nice(p.desc)}</p>
+                <div className="adds">
+                  {price ? (
+                    <Add id={`${slug(p.name)}:${size}`} name={p.name} detail={label} price={Number(price)} />
+                  ) : (
+                    <span className="pt-2 text-base font-semibold">Not on this crust</span>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="mt-14 grid gap-6 lg:grid-cols-2">
+          <HalfAndHalf label={label} />
+          <div className="rounded-[2rem] bg-[var(--yellow)] p-7 lg:p-10">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <h2 className="h-md">Build your own.</h2>
+              <Add
+                id={`byo:${size}`}
+                name="Build your own, cheese to start"
+                detail={label}
+                price={Number(buildYourOwn.prices[size])}
+              />
+            </div>
+            <p className="mt-4">{buildYourOwn.toppings}</p>
+            <p className="mt-3 font-semibold">{buildYourOwn.note}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ListTray() {
+  const lines = useList()
+  const ordering = useOrdering()
+  const dlg = useRef<HTMLDialogElement>(null)
+  const [copied, setCopied] = useState(false)
+  const n = count(lines)
+  const text = useMemo(
+    () =>
+      lines.map((l) => `${l.qty} x ${nice(l.name)}${l.detail ? ` (${l.detail})` : ''}`).join('\n') +
+      (total(lines) > 0 ? `\n${money(total(lines))} before tax` : '') +
+      (lines.some((l) => !l.price) ? `\n${ASK}` : ''),
+    [lines],
+  )
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      /* the list is on screen either way */
+    }
+  }
   return (
     <>
-      {/* Header */}
-      <section className="relative overflow-hidden">
-        <img
-          src="/images/pepperoni-cup-rack.webp"
-          alt="Branch Pizza signature crisped pepperoni-cup pizza"
-          className="kenburns absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="smoke-overlay absolute inset-0" aria-hidden="true" />
-        <div className="container-x relative z-10 pt-36 pb-16 text-center">
-          <p className="eyebrow">Branch Pizza · Sunbury</p>
-          <h1 className="mt-3 font-display text-display-lg-mobile text-cream md:text-[60px]">
-            The <span className="neon-soft text-brick-light">Menu</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-body-lg text-cream-dim">
-            Hand-tossed specialty pies, build-your-own pizzas, wings, subs, salads, pasta and a full bar.
-            Order online for pickup or call us, we’re ready when you are.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Button href={company.order.online} variant="brick" external className="glow-cta">
-              <ShoppingBag size={16} /> Order Online
-            </Button>
-            <a
-              href={company.phoneHref}
-              className="inline-flex items-center gap-2 font-cond text-[15px] font-semibold uppercase tracking-[0.14em] text-cream-dim hover:text-cream"
+      <p className="sr-only" role="status">
+        {n > 0 ? `${n} on your list${total(lines) > 0 ? `, ${money(total(lines))}` : ''}` : ''}
+      </p>
+      {n > 0 && (
+        <button type="button" className="btn btn-red tray" onClick={() => dlg.current?.showModal()}>
+          Your list: {n}
+          {total(lines) > 0 && `, ${money(total(lines))}`}
+        </button>
+      )}
+      <dialog
+        ref={dlg}
+        className="list-dlg"
+        aria-labelledby="list-h"
+        onClick={(e) => e.target === dlg.current && dlg.current.close()}
+      >
+        <div className="flex min-h-full flex-col p-6 sm:p-8">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="list-h" className="h-md">
+              Your list
+            </h2>
+            <button
+              type="button"
+              className="round"
+              aria-label="Close your list"
+              onClick={() => dlg.current?.close()}
             >
-              <Phone size={15} className="text-brick-light" /> {company.phone}
-            </a>
+              <X size={22} strokeWidth={3} aria-hidden="true" />
+            </button>
           </div>
+          {n === 0 ? (
+            <p className="lede mt-8">Nothing here yet. Tap a price on the menu to add it.</p>
+          ) : (
+            <>
+              <ul className="mt-6 flex-1">
+                {lines.map((l) => (
+                  <li
+                    key={l.id}
+                    className="flex items-center justify-between gap-4 border-b-2 border-black/15 py-4"
+                  >
+                    <div>
+                      <p className="text-xl font-bold leading-tight">{nice(l.name)}</p>
+                      <p className="mt-0.5">
+                        {[l.detail, l.price ? money(l.price) : 'ask for the price']
+                          .filter(Boolean)
+                          .join(', ')}
+                      </p>
+                    </div>
+                    <div className="flex flex-none items-center gap-3">
+                      <button
+                        type="button"
+                        className="round"
+                        aria-label={`One less ${nice(l.name)}`}
+                        onClick={() => changeQty(l.id, -1)}
+                      >
+                        −
+                      </button>
+                      <span className="min-w-5 text-center text-xl font-bold tabular-nums">{l.qty}</span>
+                      <button
+                        type="button"
+                        className="round"
+                        aria-label={`One more ${nice(l.name)}`}
+                        onClick={() => changeQty(l.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {total(lines) > 0 && <p className="display mt-8 text-5xl">{money(total(lines))}</p>}
+              {lines.some((l) => !l.price) && <p className="mt-4 font-semibold">{ASK}</p>}
+              <p className="mt-2">
+                Before tax. This is a shopping list, not an order, so{' '}
+                {ordering === 'off'
+                  ? 'give us a call and read it to us.'
+                  : 'call us or order online when you’re ready.'}
+              </p>
+              <div className="mt-6 grid gap-3">
+                {ordering === 'off' ? null : <OrderButton className="btn btn-red" />}
+                <a href={company.phoneHref} className={`btn ${ordering === 'off' ? 'btn-red' : ''}`}>
+                  Call {company.phone}
+                </a>
+                <button type="button" className="btn btn-white" onClick={copy}>
+                  {copied ? 'Copied' : 'Copy my list'}
+                </button>
+                <button type="button" className="link min-h-11 justify-self-center" onClick={clearList}>
+                  Start over
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </dialog>
+    </>
+  )
+}
+
+export default function Menu() {
+  const [at, setAt] = useState('pizza')
+  const rail = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setAt(e.target.id)), {
+      rootMargin: '-25% 0px -70% 0px',
+    })
+    jump.forEach((j) => {
+      const el = document.getElementById(j.id)
+      if (el) io.observe(el)
+    })
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    const r = rail.current
+    const a = r?.querySelector<HTMLElement>('[aria-current]')
+    if (r && a) r.scrollTo({ left: a.offsetLeft - r.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' })
+  }, [at])
+
+  return (
+    <>
+      <section className="top bg-[var(--cheddar)]">
+        <img
+          src={pieSrc('potato', 800)}
+          alt=""
+          width={800}
+          height={800}
+          fetchPriority="high"
+          className="spin-in absolute -right-[22vw] -top-[6vw] w-[62vw] max-w-[46rem] rounded-full lg:-right-[6vw] lg:w-[42vw]"
+        />
+        <div className="wrap relative">
+          <h1 className="h-xl max-w-[9ch]">What’ll it be?</h1>
+          <p className="lede mt-6 max-w-[21rem] font-semibold sm:max-w-[27rem]">
+            <StatusLine />. Tap a price to add it to your list and see what it comes to.
+          </p>
         </div>
       </section>
 
-      {/* Pizzas (interactive) */}
-      <SpecialtyPies />
-
-      {/* Starters / Salads / Wings */}
-      <section className="paper-texture section-lift bg-paper-3 py-20 md:py-28">
-        <div className="container-x space-y-16">
-          {startersBlocks.map((g) => (
-            <div key={g.title} className="space-y-6">
-              <MenuBlock group={g} />
-              {g.title === 'Salads' && <FlavorCard icon={Salad} title="Dressings" items={saladDressings} />}
-              {g.title === 'Wings' && (
-                <div className="grid gap-6 md:grid-cols-2">
-                  <FlavorCard icon={Flame} title="Wing Sauces" items={wingSauces} />
-                  <FlavorCard icon={Drumstick} title="Dry Rubs" items={wingDryRubs} />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Subs / Dinners */}
-      <section className="paper-texture-soft bg-paper py-20 md:py-28">
-        <div className="container-x space-y-16">
-          {subsBlocks.map((g) => (
-            <MenuBlock key={g.title} group={g} />
-          ))}
-        </div>
-      </section>
-
-      {/* Specials / Dessert / Beverages */}
-      <section className="paper-texture section-lift bg-paper-3 py-20 md:py-28">
-        <div className="container-x space-y-16">
-          {extrasBlocks.map((g) => (
-            <MenuBlock key={g.title} group={g} />
-          ))}
-        </div>
-      </section>
-
-      {/* Full bar */}
-      <section className="paper-texture-soft bg-paper py-20 md:py-28">
-        <div className="container-x">
-          <div className="reveal mb-10 text-center">
-            <p className="eyebrow">21+ · Dine-in</p>
-            <h2 className="mt-3 font-display text-headline-lg text-ink md:text-[40px]">From the Bar</h2>
-            <span className="brick-rule mx-auto mt-5 block w-[72px]" />
+      <div className="menu-tools">
+        <nav className="wrap" aria-label="Menu sections">
+          <div ref={rail} className="menu-jump">
+            {jump.map((j) => (
+              <a key={j.id} href={`#${j.id}`} aria-current={at === j.id ? 'true' : undefined}>
+                {j.label}
+              </a>
+            ))}
           </div>
-          <div className="reveal">
-            <h3 className="flex items-center gap-2 font-cond text-headline-sm uppercase text-ink">
-              <Beer size={20} className="text-brick" /> Beer
-            </h3>
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        </nav>
+      </div>
+
+      <Pizza />
+      <div className="fresh">
+        {fresh.map(([id, alt]) => (
+          <img
+            key={id}
+            src={`/images/${id}-700.webp`}
+            srcSet={`/images/${id}-700.webp 700w, /images/${id}.webp 1200w`}
+            sizes="(max-width: 639px) 50vw, 34vw"
+            width={1200}
+            height={1600}
+            alt={alt}
+            loading="lazy"
+          />
+        ))}
+      </div>
+      <Group title="Starters" tint="var(--ranch)" />
+      <Group title="Wings">
+        <div className="mt-10 grid gap-8 lg:grid-cols-2 lg:gap-16">
+          <Flavors title="Sauces" list={wingSauces} />
+          <Flavors title="Dry rubs" list={wingDryRubs} />
+        </div>
+      </Group>
+      <Group title="Salads" tint="var(--pickle)">
+        <div className="mt-10">
+          <Flavors title="Dressings" list={saladDressings} />
+        </div>
+      </Group>
+      <Group title="Subs" />
+      <Group title="Dinners" tint="var(--ranch)" />
+      <Group title="Specials" tint="var(--yellow)" />
+      <Group title="Dessert" />
+      <Group title="Beverages" tint="var(--ranch)" />
+
+      <section id="bar" className="menu-sec bg-[var(--ink)] text-white">
+        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-20">
+          <div>
+            <h2 className="h-lg">The bar.</h2>
+            <p className="lede mt-5 max-w-[26rem]">
+              It’s a full bar, so ask for a mixed drink too. Beers come and go, and we’ll tell you what’s cold
+              tonight.
+            </p>
+            <h3 className="h-md mt-10">Wine</h3>
+            <p className="lede mt-3">{barMenu.wine.map((w) => w.name).join(', ')}.</p>
+            <img
+              src="/images/storefront-neon-night-700.webp"
+              srcSet="/images/storefront-neon-night-700.webp 700w, /images/storefront-neon-night.webp 1200w"
+              sizes="(max-width: 1023px) 92vw, 38vw"
+              width={1200}
+              height={1600}
+              alt="Two beers on a table out front, with the Keno and pizza signs lit in the window"
+              loading="lazy"
+              className="mt-10 aspect-[5/4] w-full object-cover object-[50%_78%]"
+            />
+          </div>
+          <div>
+            <h3 className="h-md">Beer, cider and seltzer</h3>
+            <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
               {barMenu.beer.map((b) => (
-                <DrinkTile key={b.name} drink={b} kind="beer" />
+                <li key={b.name} className="flex justify-between gap-4 border-b-2 border-white/15 py-3">
+                  <span className="font-semibold">{b.name}</span>
+                  <span className="text-right text-white/80">{b.style}</span>
+                </li>
               ))}
-            </div>
-          </div>
-
-          <div className="reveal mt-12">
-            <h3 className="flex items-center gap-2 font-cond text-headline-sm uppercase text-ink">
-              <Wine size={20} className="text-brick" /> Wine
-            </h3>
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {barMenu.wine.map((w) => (
-                <DrinkTile key={w.name} drink={w} kind="wine" />
-              ))}
-            </div>
-          </div>
-          <p className="mt-8 text-center text-[12px] uppercase tracking-[0.14em] text-ink-faint">
-            Consuming raw or undercooked meats, poultry, seafood, shellfish or eggs may increase your risk of foodborne illness.
-          </p>
-        </div>
-      </section>
-
-      {/* Bottom CTA */}
-      <section className="paper-texture section-lift bg-paper-3 py-16 text-center">
-        <div className="container-x">
-          <h2 className="font-display text-headline-lg text-ink md:text-[36px]">Hungry yet?</h2>
-          <p className="mx-auto mt-3 max-w-md text-body-md text-ink-soft">
-            Order online for pickup, or give us a call.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
-            <Button href={company.order.online} variant="brick" external className="glow-cta">
-              <ShoppingBag size={16} /> Order Online
-            </Button>
-            <Button href="/contact" variant="outline">
-              Hours &amp; Directions
-            </Button>
+            </ul>
           </div>
         </div>
       </section>
+      <ListTray />
     </>
   )
 }

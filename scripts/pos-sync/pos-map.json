@@ -1,5 +1,7 @@
 {
   "posType": "heartland-mobilebytes",
+  "feedUrl": "https://online.hrpos.heartland.us/initial_data",
+  "domain": "branchpizzasunbury.mobilebytes.com",
   "orderUrl": "https://branchpizzasunbury.hrpos.heartland.us/menu",
   "sizeLabels": {
     "10\"": "10",
@@ -78,7 +80,7 @@
 
     "Chocolate Brownie Cheesecake": { "type": "single", "pos": "Chocolate Brownie Cheesecake" },
     "Blueberry Cheesecake": { "type": "single", "pos": "Blueberry Cheesecake" },
-    "Cookies": { "type": "single", "pos": "Cookies" },
+    "Cookies": { "type": "single", "pos": "Cookies - Sugar Cookie w/ frosting or Chocolate Chip Cookie" },
 
     "Fountain Drink": { "type": "single", "pos": "Coke Fountain" },
     "2-Liter": { "type": "single", "pos": "2 Liter Coke" },

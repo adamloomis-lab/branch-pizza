@@ -1,164 +1,80 @@
-import { Award, Heart, MapPin } from 'lucide-react'
-import Button from '../components/Button'
-import SectionHeading from '../components/SectionHeading'
-import { company, storyTimeline } from '../data/site'
+import { company } from '../data/site'
+import { pieSet, pieSrc } from '../data/pies'
+import { OrderButton, Slice, To } from '../components/ui'
 
 export default function About() {
   return (
     <>
-      {/* Header with storefront image (dark banner) */}
-      <section className="relative overflow-hidden">
+      <section className="top bg-[var(--red)] text-white">
+        <Slice className="absolute -right-10 top-24 w-[46vw] max-w-[34rem] rotate-12 text-[var(--red-deep)] lg:right-[6vw]" />
+        <div className="wrap relative">
+          <h1 className="h-xl max-w-[12ch]">Settling pizza arguments since 1977.</h1>
+          <p className="lede mt-7 max-w-[30rem]">
+            Branch Pizza is a women-owned pizza place on the square in downtown Sunbury. The sign says “Still
+            the best in Sunbury.” Come see if you agree.
+          </p>
+        </div>
+      </section>
+
+      <section className="overflow-hidden bg-white py-20 lg:py-32">
+        <div className="wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="lg:order-2">
+            <h2 className="h-lg">Little cups. Crispy edges.</h2>
+            <p className="lede mt-6 max-w-[32rem]">
+              Ask a regular what to get and you’ll probably hear “Old World.” The pepperoni on it curls up in
+              the oven, so every piece turns into a tiny cup with a crunchy rim. There’s mozzarella and smoked
+              provolone under there too, if you can find it.
+            </p>
+            <To href="/menu#old-world" className="btn mt-8">
+              Old World on the menu
+            </To>
+          </div>
+          <img
+            src={pieSrc('old-world', 1200)}
+            srcSet={pieSet('old-world')}
+            sizes="(max-width: 1023px) 100vw, 55vw"
+            alt="Old World pizza covered edge to edge in crisp pepperoni cups"
+            width={1200}
+            height={1200}
+            loading="lazy"
+            className="spin-in w-[112%] max-w-none -translate-x-[16%] rounded-full lg:w-[118%]"
+          />
+        </div>
+      </section>
+
+      <section className="relative bg-[var(--ink)] text-white">
         <img
-          src="/images/storefront-neon-night.webp"
-          alt="Branch Pizza storefront glowing at dusk on the Sunbury square"
-          className="kenburns absolute inset-0 h-full w-full object-cover"
+          src="/images/downtown-sunbury-1800.webp"
+          srcSet="/images/downtown-sunbury-900.webp 900w, /images/downtown-sunbury-1800.webp 1800w"
+          sizes="(max-width: 700px) 110vh, 100vw"
+          alt="Downtown Sunbury from the air, with the village square full of people"
+          width={1800}
+          height={1199}
+          loading="lazy"
+          className="h-[70svh] w-full object-cover lg:h-[92svh]"
         />
-        <div className="smoke-overlay absolute inset-0" aria-hidden="true" />
-        <div className="container-x relative z-10 pt-40 pb-20 text-center">
-          <p className="eyebrow text-2xl">Since 1977</p>
-          <h1 className="mt-3 font-display text-display-lg-mobile text-cream md:text-[60px]">
-            Our <span className="neon">Story</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-body-lg text-cream-dim">
-            Nearly 50 years of hand-tossed pizza on the same Sunbury square, award-winning, women-owned,
-            and as hometown as it gets.
+        <div className="wrap pb-20 pt-10 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-20 lg:pb-28 lg:pt-16">
+          <h2 className="h-lg">You can’t miss the square.</h2>
+          <p className="lede mt-5 lg:mt-2">
+            We’re on Vernon Street, right across from the middle of town. If there’s something going on
+            downtown, there’s probably somebody carrying one of our boxes through it.
           </p>
         </div>
       </section>
 
-      {/* Intro badges */}
-      <section className="paper-texture-soft bg-paper py-20 md:py-24">
-        <div className="container-x grid gap-7 md:grid-cols-3">
-          {[
-            { icon: MapPin, title: 'On the Square', body: 'Serving downtown Sunbury from 34 S Vernon St since 1977.' },
-            { icon: Award, title: 'Award-Winning', body: 'Voted Grubhub’s best pizza in town two years running.' },
-            { icon: Heart, title: 'Women-Owned', body: 'Locally and proudly women-owned, with a full bar to match.' },
-          ].map((b) => (
-            <div key={b.title} className="reveal card-brut rounded-lg p-7 text-center">
-              <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-md bg-brick text-on-brick">
-                <b.icon size={22} />
-              </span>
-              <h3 className="mt-5 font-display text-headline-sm uppercase text-ink">{b.title}</h3>
-              <p className="mt-2 text-body-md text-ink-soft">{b.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Timeline */}
-      <section className="paper-texture section-lift bg-paper-3 py-20 md:py-28">
-        <div className="container-x">
-          <SectionHeading eyebrow="How we got here" title="A Slice of History" />
-          <div className="mt-14 space-y-10">
-            {storyTimeline.map((s) => (
-              <div key={s.title} className="reveal grid gap-4 border-l-4 border-brick pl-6 md:grid-cols-[160px_1fr] md:gap-8 md:border-l-0 md:pl-0">
-                <div className="font-display text-3xl uppercase text-brick md:text-right">{s.year}</div>
-                <div className="md:border-l-2 md:border-ink/15 md:pl-8">
-                  <h3 className="font-cond text-headline-sm uppercase text-ink">{s.title}</h3>
-                  <p className="mt-2 max-w-2xl text-body-md text-ink-soft">{s.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Downtown Sunbury aerial */}
-      <section className="paper-texture-soft bg-paper py-20 md:py-28">
-        <div className="container-x">
-          <div className="reveal mx-auto max-w-2xl text-center">
-            <p className="eyebrow">Our hometown</p>
-            <h2 className="mt-3 font-display text-headline-lg text-ink md:text-[40px]">On The Sunbury Square</h2>
-            <span className="brick-rule mx-auto mt-5 block w-[72px]" />
-            <p className="mt-5 text-body-md text-ink-soft">
-              For nearly 50 years we’ve been part of the heart of downtown Sunbury, right on the historic
-              square. Come for the pizza, stay for the small-town charm.
-            </p>
-          </div>
-          <figure className="reveal mt-10 overflow-hidden rounded-lg border-2 border-ink">
-            <img
-              src="/images/downtown-sunbury.webp"
-              alt="Aerial view of downtown Sunbury, Ohio and its historic square"
-              width={1800}
-              height={1199}
-              loading="lazy"
-              className="w-full object-cover"
-            />
-            <figcaption className="bg-ink px-4 py-2.5 text-center font-cond text-[12px] font-semibold uppercase tracking-[0.16em] text-cream">
-              Downtown Sunbury, Ohio
-            </figcaption>
+      <section className="bg-[var(--yellow)] py-20 lg:py-32">
+        <div className="wrap">
+          <figure>
+            <blockquote className="display h-xl max-w-[15ch]">
+              “Give these ladies a chance I think you’ll be happy.”
+            </blockquote>
+            <figcaption className="lede mt-6">Danny Wise, in a Google review</figcaption>
           </figure>
-        </div>
-      </section>
-
-      {/* From scratch video band (the long ambient clip) */}
-      <section className="bg-paper py-20 md:py-28">
-        <div className="container-x grid items-center gap-12 lg:grid-cols-2">
-          <div className="reveal">
-            <p className="eyebrow">The Branch difference</p>
-            <h2 className="mt-3 font-display text-headline-lg text-ink md:text-[40px]">
-              Real Ingredients, Real Pride
-            </h2>
-            <span className="brick-rule mt-5 block w-[72px]" />
-            <p className="mt-6 text-body-lg text-ink-soft">
-              Our regulars will tell you, you can taste the difference. The sauce is made in-house, the
-              cheese is real, and that Old World pepperoni crisps up into little cups of flavor you won’t
-              forget. It’s the same recipe that’s kept Sunbury coming back since 1977.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Button href="/menu" variant="brick">
-                See the Menu
-              </Button>
-              <Button href="/contact" variant="outline">
-                Visit Us
-              </Button>
-            </div>
-          </div>
-          <div className="reveal card-brut overflow-hidden rounded-lg p-0">
-            <video
-              className="aspect-video w-full object-cover"
-              autoPlay
-              muted
-              loop
-              playsInline
-              poster="/images/hero-poster.webp"
-              aria-label="Ladling fresh house-made sauce onto pizza dough"
-            >
-              <source src="/videos/hero-loop.mp4" type="video/mp4" />
-            </video>
-          </div>
-        </div>
-      </section>
-
-      {/* Atmosphere strip */}
-      <section className="bg-paper pb-20 md:pb-28">
-        <div className="container-x grid grid-cols-2 gap-5 md:grid-cols-3">
-          {[
-            { src: '/images/pepperoni-cup-bar.webp', alt: 'Pepperoni-cup pizza held up at the Branch Pizza bar' },
-            { src: '/images/bacon-cheddar-box.webp', alt: 'Bacon-cheddar pizza in the box with a side of ranch' },
-            { src: '/images/neon-love-pizza.webp', alt: '"All you need is love & pizza" neon sign' },
-          ].map((g) => (
-            <figure key={g.src} className="reveal overflow-hidden rounded-lg border-2 border-ink">
-              <img src={g.src} alt={g.alt} loading="lazy" className="aspect-square w-full object-cover" />
-            </figure>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="paper-texture section-lift bg-paper-3 py-16 text-center">
-        <div className="container-x">
-          <h2 className="font-display text-headline-lg text-ink md:text-[40px]">Come Grab A Slice</h2>
-          <p className="mx-auto mt-3 max-w-md text-body-md text-ink-soft">
-            {company.addressOneLine} · {company.phone}
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
-            <Button href={company.order.online} variant="brick" external>
-              Order Online
-            </Button>
-            <Button href="/contact" variant="outline">
-              Hours &amp; Directions
-            </Button>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <OrderButton />
+            <a href={company.mapsDir} target="_blank" rel="noopener noreferrer" className="btn btn-white">
+              Get directions
+            </a>
           </div>
         </div>
       </section>

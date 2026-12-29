@@ -49,11 +49,11 @@ function headBlock(meta) {
 }
 
 let count = 0
-for (const route of ALL_ROUTES) {
+for (const route of [...ALL_ROUTES, '/404']) {
   const meta = getPageMeta(route)
   const appHtml = render(route)
 
-  const page = template
+  let page = template
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(meta.title)}</title>`)
     .replace(
       /<meta\s+name="description"[^>]*>/,
@@ -61,6 +61,15 @@ for (const route of ALL_ROUTES) {
     )
     .replace('<!--SEO_HEAD-->', headBlock(meta))
     .replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`)
+
+  if (route === '/404') {
+    // Served by Netlify for any address that doesn't exist, with a real 404 status.
+    page = page
+      .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')
+      .replace(/\s*<link rel="canonical"[^>]*>/, '')
+    writeFileSync(join(DIST, '404.html'), page)
+    continue
+  }
 
   const outPath = route === '/' ? join(DIST, 'index.html') : join(DIST, route, 'index.html')
   mkdirSync(dirname(outPath), { recursive: true })

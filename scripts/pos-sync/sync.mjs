@@ -14,7 +14,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
@@ -28,38 +27,20 @@ const MAX_MISSING_RATIO = 0.25
 
 const money = (n) => Number(n).toFixed(2)
 
+// The ordering page loads its whole menu from one JSON request, so ask for that
+// directly. No browser needed, which also keeps the daily job from breaking when
+// GitHub upgrades its machines.
 async function fetchPosMenu() {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] })
-  try {
-    const page = await browser.newPage({
-      userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-    })
-    let payload = null
-    page.on('response', async (resp) => {
-      if (payload) return
-      if (
-        resp.url().includes('/initial_data') &&
-        resp.request().method() === 'POST' &&
-        resp.status() === 200
-      ) {
-        try {
-          const j = await resp.json()
-          if (j?.payload?.setup?.setup?.setupMenuItems) payload = j
-        } catch {
-          /* ignore */
-        }
-      }
-    })
-    // The page never reaches networkidle (analytics keep polling), so load the
-    // DOM and then wait for the initial_data response our listener captures.
-    await page.goto(MAP.orderUrl, { waitUntil: 'domcontentloaded', timeout: 60000 })
-    for (let i = 0; i < 60 && !payload; i++) await page.waitForTimeout(500)
-    if (!payload) throw new Error('initial_data feed not captured (page blocked or changed?)')
-    return payload.payload.setup.setup.setupMenuItems
-  } finally {
-    await browser.close()
-  }
+  const res = await fetch(MAP.feedUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-locale': 'en' },
+    body: JSON.stringify({ domain: MAP.domain, orderMethod: 0, orderType: 0, locationId: 0 }),
+    signal: AbortSignal.timeout(60000),
+  })
+  if (!res.ok) throw new Error(`ordering feed answered ${res.status}`)
+  const items = (await res.json())?.payload?.setup?.setup?.setupMenuItems
+  if (!items || !Object.keys(items).length) throw new Error('ordering feed had no menu items')
+  return items
 }
 
 // Build a lookup: POS defaultName -> { base, sizes: { sizeName: price } }

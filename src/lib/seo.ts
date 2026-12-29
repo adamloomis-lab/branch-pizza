@@ -1,6 +1,7 @@
 import {
   company,
   openingHours,
+  specialDays,
   reviews,
   ratingSummary,
   specialtyPizzas,
@@ -15,7 +16,7 @@ import {
 // Canonicals, sitemap, OG and schema all point here.
 export const SITE_URL = 'https://branchpizza.com'
 
-const OG_IMAGE = '/images/pepperoni-cup-top.webp'
+const OG_IMAGE = '/og.jpg'
 
 export const abs = (path: string) => `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`
 
@@ -29,6 +30,18 @@ function openingHoursSpec() {
     dayOfWeek: o.days,
     opens: o.opens,
     closes: o.closes,
+  }))
+}
+
+function specialHoursSpec() {
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  return Object.entries(specialDays).map(([date, d]) => ({
+    '@type': 'OpeningHoursSpecification',
+    name: d.label,
+    validFrom: date,
+    validThrough: date,
+    opens: d.hours ? hhmm(d.hours.open) : '00:00',
+    closes: d.hours ? hhmm(d.hours.close) : '00:00',
   }))
 }
 
@@ -88,14 +101,20 @@ export function restaurantSchema() {
       { '@type': 'AdministrativeArea', name: 'Delaware County, OH' },
     ],
     openingHoursSpecification: openingHoursSpec(),
+    specialOpeningHoursSpecification: specialHoursSpec(),
     aggregateRating: aggregateRating(),
     review: reviewNodes(),
     potentialAction: {
       '@type': 'OrderAction',
       target: company.order.online,
-      deliveryMethod: ['http://purl.org/goodrelations/v1#DeliveryModePickUp', 'http://purl.org/goodrelations/v1#DeliveryModeOwnFleet'],
+      deliveryMethod: 'http://purl.org/goodrelations/v1#DeliveryModePickUp',
     },
-    sameAs: [company.social.facebook, company.social.yelp],
+    sameAs: [
+      company.social.facebook,
+      company.mapsListing,
+      company.social.yelp,
+      company.social.tripadvisor,
+    ],
   }
 }
 
@@ -186,24 +205,28 @@ export function menuSchema() {
 
 const FAQS = [
   {
-    q: 'What are Branch Pizza’s hours?',
-    a: 'We’re open Monday 4-9pm, Tuesday through Thursday 11am-9pm, Friday 11am-10pm, Saturday 4-10pm, and Sunday 4-9pm.',
+    q: 'Can we get half and half?',
+    a: 'Yes. Pick two pies and we’ll put them on one pizza, half each. Just ask when you order.',
   },
   {
-    q: 'Where is Branch Pizza located?',
-    a: 'We’re right on the square in downtown Sunbury at 34 S Vernon St, Sunbury, OH 43074.',
+    q: 'What are your hours?',
+    a: 'We’re open Monday 4 to 9 PM, Tuesday through Thursday 11 AM to 9 PM, Friday 11 AM to 10 PM, Saturday 4 to 10 PM, and Sunday 4 to 9 PM.',
   },
   {
-    q: 'Can I order Branch Pizza online?',
-    a: 'Yes. Order directly through our online menu for pickup, or call us at (740) 965-3383.',
+    q: 'Where are you?',
+    a: 'We’re at 34 S Vernon St in downtown Sunbury, Ohio, right on the square.',
   },
   {
-    q: 'What is Branch Pizza known for?',
-    a: 'We’ve been Sunbury’s pizzeria since 1977 and were voted Grubhub’s best in town two years running. We’re famous for our signature crisped pepperoni-cup pies, made-from-scratch dough and sauce, and our garlic knots.',
+    q: 'How do I order?',
+    a: 'Call us at (740) 965-3383, then come pick it up.',
   },
   {
-    q: 'Does Branch Pizza have gluten-free crust?',
-    a: 'Yes, most of our pizzas are available on a 12″ cauliflower crust, and you can build your own gluten-free pie.',
+    q: 'Do you have a gluten-free crust?',
+    a: 'We have a 12″ cauliflower crust, and most of our pies come on it. If you have an allergy, tell us when you order. Our kitchen makes regular crust too.',
+  },
+  {
+    q: 'What should I try first?',
+    a: 'The Old World. The pepperoni curls up in the oven and crisps around the edges, so every piece is a tiny crunchy cup.',
   },
 ]
 
@@ -249,19 +272,20 @@ export function getPageMeta(rawPath: string): PageMeta {
   switch (path) {
     case '/':
       return {
-        title: 'Branch Pizza | Sunbury, OH | No Debate, Just Delicious',
-        description: `${company.shortBlurb} Order online or call ${company.phone}.`,
+        title: 'Branch Pizza | Pizza in Sunbury, OH | No Debate, Just Delicious',
+        description:
+          'Pizza on the square in Sunbury, OH. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, wings, subs and a full bar. (740) 965-3383.',
         canonical: pageUrl('/'),
         ogImage,
         jsonLd: [restaurantSchema(), websiteSchema(), faqSchema()],
       }
     case '/menu':
       return {
-        title: 'Menu | Branch Pizza, Sunbury OH, Pizza, Wings, Subs & More',
+        title: 'Menu and Prices | Branch Pizza, Sunbury OH',
         description:
-          'See the full Branch Pizza menu, specialty pies, build-your-own pizzas, wings, subs, salads, dinners and a full bar. Order online for pickup or call us in Sunbury, OH.',
+          'The full Branch Pizza menu with prices: 19 specialty pies, build your own, garlic knots, wings, subs, salads, dinners and the bar. Sunbury, OH. (740) 965-3383.',
         canonical: pageUrl('/menu'),
-        ogImage: abs('/images/pepperoni-cup-rack.webp'),
+        ogImage,
         jsonLd: [
           restaurantSchema(),
           menuSchema(),
@@ -273,11 +297,11 @@ export function getPageMeta(rawPath: string): PageMeta {
       }
     case '/about':
       return {
-        title: 'Our Story | Branch Pizza, Sunbury’s Pizzeria Since 1977',
+        title: 'Our Story | Branch Pizza in Sunbury, OH, Est. 1977',
         description:
-          'Branch Pizza has been hand-crafting pizza on the Sunbury square since 1977. Award-winning, women-owned, and famous for our crisped pepperoni-cup pies. Here’s our story.',
+          'Meet Branch Pizza, the women-owned pizza place on the square in Sunbury, Ohio. Est. 1977 and known for pepperoni that curls into crispy little cups.',
         canonical: pageUrl('/about'),
-        ogImage: abs('/images/storefront-neon-night.webp'),
+        ogImage,
         jsonLd: [
           restaurantSchema(),
           {
@@ -294,10 +318,10 @@ export function getPageMeta(rawPath: string): PageMeta {
       }
     case '/contact':
       return {
-        title: 'Contact & Hours | Branch Pizza, Sunbury OH',
-        description: `Visit Branch Pizza at ${company.addressOneLine}. Hours, directions, online ordering and contact details. Call ${company.phone}.`,
+        title: 'Hours, Directions and Contact | Branch Pizza, Sunbury OH',
+        description: `Branch Pizza is at ${company.addressOneLine}. See our hours, get directions, call ${company.phone} or send us a note about a big order.`,
         canonical: pageUrl('/contact'),
-        ogImage: abs('/images/storefront-neon-night.webp'),
+        ogImage,
         jsonLd: [
           restaurantSchema(),
           faqSchema(),
@@ -315,11 +339,11 @@ export function getPageMeta(rawPath: string): PageMeta {
       }
     case '/careers':
       return {
-        title: 'Jobs at Branch Pizza | Join the Crew in Sunbury, OH',
+        title: 'Jobs at Branch Pizza | Sunbury, OH',
         description:
-          'Come work at Branch Pizza, a family-run, women-owned pizzeria on the Sunbury square since 1977. Kitchen, front counter and bar. Apply online in two minutes.',
+          'Want to work at a pizza place on the square in Sunbury? Kitchen, front counter or bar, tell us about yourself and send your application online.',
         canonical: pageUrl('/careers'),
-        ogImage: abs('/images/pepperoni-cup-bar.webp'),
+        ogImage,
         jsonLd: [
           restaurantSchema(),
           breadcrumb([
@@ -358,7 +382,7 @@ export function getPageMeta(rawPath: string): PageMeta {
       return {
         title: 'Page Not Found | Branch Pizza',
         description:
-          "Sorry, we couldn't find that page. Branch Pizza is Sunbury's award-winning pizzeria since 1977.",
+          'That page isn’t here. The pizza is, though. See the Branch Pizza menu or call (740) 965-3383.',
         canonical: pageUrl(path),
         ogImage,
         jsonLd: [restaurantSchema()],

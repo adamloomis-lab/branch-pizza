@@ -1,13 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { Route, Switch, Router, useLocation } from 'wouter'
 import Seo from './components/Seo'
-import Navbar from './components/Navbar'
+import Header, { PhoneBar } from './components/Header'
 import Footer from './components/Footer'
-import MobileActionBar from './components/MobileActionBar'
-import StickyOrder from './components/StickyOrder'
 import CookieBanner from './components/CookieBanner'
-import { useScrollReveal } from './hooks/useScrollReveal'
-import { useParallax } from './hooks/useParallax'
 import Home from './pages/Home'
 import Menu from './pages/Menu'
 import About from './pages/About'
@@ -20,20 +17,27 @@ import NotFound from './pages/NotFound'
 
 function Shell() {
   const [location] = useLocation()
+  const first = useRef(true)
 
+  // New page: go to the top (or to the item named after the #) and hand keyboard
+  // and screen-reader users the new content.
   useEffect(() => {
-    window.scrollTo(0, 0)
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    const target = id ? document.getElementById(id) : null
+    if (target) requestAnimationFrame(() => target.scrollIntoView())
+    else if (!first.current) window.scrollTo(0, 0)
+    if (!first.current) document.getElementById('main-content')?.focus({ preventScroll: true })
+    first.current = false
   }, [location])
-
-  useScrollReveal(location)
-  useParallax(location)
 
   return (
     <>
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg focus:text-gray-900">Skip to content</a>
+      <a href="#main-content" className="skip">
+        Skip to the good part
+      </a>
       <Seo path={location} />
-      <Navbar />
-      <main id="main-content">
+      <Header />
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/menu" component={Menu} />
@@ -47,16 +51,26 @@ function Shell() {
         </Switch>
       </main>
       <Footer />
-      <MobileActionBar />
-      <StickyOrder />
+      <PhoneBar />
       <CookieBanner />
     </>
   )
 }
 
+// Pages open from the middle, like the two halves of the pie.
+type Nav = (to: string, options?: { replace?: boolean; state?: unknown }) => void
+const around = (navigate: Nav, to: string, options?: { replace?: boolean; state?: unknown }) => {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!document.startViewTransition || still || to.split('#')[0] === window.location.pathname) {
+    navigate(to, options)
+    return
+  }
+  document.startViewTransition(() => flushSync(() => navigate(to, options)))
+}
+
 export default function App({ ssrPath }: { readonly ssrPath?: string }) {
   return (
-    <Router ssrPath={ssrPath}>
+    <Router ssrPath={ssrPath} aroundNav={around as never}>
       <Shell />
     </Router>
   )

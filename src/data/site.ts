@@ -15,7 +15,7 @@ export const company = {
   established: '1977',
   // One-liner used in hero / meta.
   shortBlurb:
-    "Sunbury's award-winning pizzeria since 1977. Hand-crafted pizzas, our signature crisped pepperoni-cup pies, fresh-made knots, wings, subs and a full bar, right on the square in downtown Sunbury.",
+    'Pizza on the square in Sunbury, Ohio. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, plus garlic knots, wings, subs and a full bar.',
   phone: '(740) 965-3383',
   phoneHref: 'tel:+17409653383',
   smsHref: 'sms:+17409653383',
@@ -31,12 +31,14 @@ export const company = {
   placeId: 'ChIJtX4d8NFZOIgRqvCIGTKnsR4',
   mapsDir:
     'https://www.google.com/maps/dir/?api=1&destination=Branch+Pizza+34+S+Vernon+St+Sunbury+OH+43074',
-  mapsEmbed:
-    'https://www.google.com/maps?q=34+S+Vernon+St+Sunbury+OH+43074&output=embed',
-  mapsReviews: 'https://maps.google.com/?cid=2211732725634232490',
+  // The shop's own Google Business listing. All four profiles below were checked
+  // against the address and phone number on 2026-12-29.
+  mapsListing: 'https://maps.google.com/?cid=2211732725634232490',
   social: {
     facebook: 'https://www.facebook.com/BranchPizza/',
     yelp: 'https://www.yelp.com/biz/branch-pizza-sunbury',
+    tripadvisor:
+      'https://www.tripadvisor.com/Restaurant_Review-g51027-d403255-Reviews-Branch_Pizza-Sunbury_Ohio.html',
   },
   // Online ordering, Heartland is the restaurant's own system (no commission).
   order: {
@@ -48,13 +50,13 @@ export const company = {
 // Hours. dow matches Date.getDay() (0 = Sun).
 // ---------------------------------------------------------------------------
 export const hours = [
-  { day: 'Sunday', short: 'Sun', dow: 0, time: '4:00 - 9:00 pm' },
-  { day: 'Monday', short: 'Mon', dow: 1, time: '4:00 - 9:00 pm' },
-  { day: 'Tuesday', short: 'Tue', dow: 2, time: '11:00 am - 9:00 pm' },
-  { day: 'Wednesday', short: 'Wed', dow: 3, time: '11:00 am - 9:00 pm' },
-  { day: 'Thursday', short: 'Thu', dow: 4, time: '11:00 am - 9:00 pm' },
-  { day: 'Friday', short: 'Fri', dow: 5, time: '11:00 am - 10:00 pm' },
-  { day: 'Saturday', short: 'Sat', dow: 6, time: '4:00 - 10:00 pm' },
+  { day: 'Sunday', short: 'Sun', dow: 0, time: '4 to 9 PM' },
+  { day: 'Monday', short: 'Mon', dow: 1, time: '4 to 9 PM' },
+  { day: 'Tuesday', short: 'Tue', dow: 2, time: '11 AM to 9 PM' },
+  { day: 'Wednesday', short: 'Wed', dow: 3, time: '11 AM to 9 PM' },
+  { day: 'Thursday', short: 'Thu', dow: 4, time: '11 AM to 9 PM' },
+  { day: 'Friday', short: 'Fri', dow: 5, time: '11 AM to 10 PM' },
+  { day: 'Saturday', short: 'Sat', dow: 6, time: '4 to 10 PM' },
 ]
 
 // Structured open/close ranges (minutes since midnight, restaurant-local time)
@@ -70,13 +72,14 @@ export const hoursRanges: Record<number, { open: number; close: number }> = {
   6: { open: 16 * 60, close: 22 * 60 }, // Sat 4–10
 }
 
-export const hoursCompact = [
-  { day: 'Mon', time: '4 - 9 pm' },
-  { day: 'Tue - Thu', time: '11 am - 9 pm' },
-  { day: 'Fri', time: '11 am - 10 pm' },
-  { day: 'Sat', time: '4 - 10 pm' },
-  { day: 'Sun', time: '4 - 9 pm' },
-]
+// Days that differ from the regular week, keyed by Sunbury's calendar date.
+// `null` means closed all day. Source: the shop's Facebook post of Dec 28, 2026.
+// Old dates are ignored automatically; add the next holiday here.
+export type SpecialDay = { label: string; hours: { open: number; close: number } | null }
+export const specialDays: Record<string, SpecialDay> = {
+  '2026-12-31': { label: 'New Year’s Eve', hours: { open: 11 * 60, close: 21 * 60 } },
+  '2027-01-01': { label: 'New Year’s Day', hours: null },
+}
 
 // Schema.org openingHoursSpecification
 export const openingHours = [
@@ -84,24 +87,6 @@ export const openingHours = [
   { days: ['Friday'], opens: '11:00', closes: '22:00' },
   { days: ['Saturday'], opens: '16:00', closes: '22:00' },
   { days: ['Sunday', 'Monday'], opens: '16:00', closes: '21:00' },
-]
-
-export const featurePillars = [
-  {
-    title: 'Since 1977',
-    blurb:
-      "Nearly 50 years of pizza on the Sunbury square. Same recipes, same hand-tossed crust, same hometown pride that's kept folks coming back for generations.",
-  },
-  {
-    title: 'Award-Winning',
-    blurb:
-      "Crowned Grubhub's best pizza in town two years running, and a local favorite long before that. Order one pie and you'll get why.",
-  },
-  {
-    title: 'Made From Scratch',
-    blurb:
-      'Dough, sauce and our signature crisped pepperoni cups, every pie is built to order by people who actually care how it tastes.',
-  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -158,7 +143,7 @@ const specialtyPizzasRaw: SpecialtyPizza[] = [
   {
     name: 'Old World',
     prices: { '10': '13.50', '12': '16.75', '14': '20.95', '16': '25.95', gf: '19.75' },
-    desc: 'Mozzarella, smoked provolone, Old World pepperoni and grated Romano.',
+    desc: 'Red sauce, mozzarella, smoked provolone, grated Romano and the pepperoni that curls into crispy little cups.',
   },
   {
     name: 'Stromboli',
@@ -257,7 +242,7 @@ const startersMenuRaw: MenuGroup[] = [
   },
   {
     title: 'Salads',
-    note: 'Served with your choice of dressing. Extra dressing available. Add grilled chicken: small $2.00, large $2.60.',
+    note: 'Served with your choice of dressing. Extra dressing available. Add grilled chicken: small $2.00, large $2.85.',
     items: [
       {
         name: 'House Salad',
@@ -390,9 +375,9 @@ const subsMenuRaw: MenuGroup[] = [
   {
     title: 'Dessert',
     items: [
-      { name: 'Chocolate Brownie Cheesecake', price: '5.75' },
-      { name: 'Blueberry Cheesecake', price: '5.75' },
-      { name: 'Cookies', price: '3.25' },
+      { name: 'Chocolate Brownie Cheesecake', price: '6.00' },
+      { name: 'Blueberry Cheesecake', price: '6.00' },
+      { name: 'Cookies', price: '3.45', desc: 'Sugar cookie with frosting or chocolate chip.' },
     ],
   },
   {
@@ -459,16 +444,22 @@ export type Drink = { name: string; style: string }
 export const barMenu: { beer: Drink[]; wine: Drink[] } = {
   beer: [
     { name: 'Michelob Ultra', style: 'Light Lager' },
+    { name: 'Michelob Ultra Zero', style: 'Alcohol Free' },
     { name: 'Budweiser', style: 'Lager' },
     { name: 'Bud Light', style: 'Light Lager' },
     { name: 'Miller Lite', style: 'Light Lager' },
+    { name: 'Miller 64', style: 'Light Lager' },
     { name: 'Coors Light', style: 'Light Lager' },
+    { name: 'Garage Beer', style: 'Light Lager' },
+    { name: 'Modelo', style: 'Lager' },
+    { name: 'Corona', style: 'Lager' },
     { name: 'Goose Island', style: 'IPA' },
     { name: 'Yuengling', style: 'Amber Lager' },
     { name: 'Yuengling Flight', style: 'Light Lager' },
     { name: 'Busch Light', style: 'Light Lager' },
     { name: 'Blue Moon', style: 'Wheat' },
     { name: 'Peroni', style: 'Lager' },
+    { name: 'Moretti', style: 'Lager' },
     { name: 'Kona Big Wave', style: 'Golden Ale' },
     { name: 'Truly', style: 'Seltzer' },
     { name: 'High Noon', style: 'Seltzer' },
@@ -486,86 +477,44 @@ export const barMenu: { beer: Drink[]; wine: Drink[] } = {
 }
 
 // ---------------------------------------------------------------------------
-// Reviews, baked from live Google data (fallback + SEO). The live ReviewsCard
-// refreshes these from the Places API at runtime.
+// Google reviews. Word for word, sometimes shortened to one passage. The total
+// and rating refresh from /api/reviews at runtime; these are the fallback.
 // ---------------------------------------------------------------------------
-export const ratingSummary = { value: '4.5', count: 172 }
+export const ratingSummary = { value: '4.5', count: 185 }
 
 export const reviews = [
   {
     name: 'Kirsten Ayres',
     rating: 5,
-    quote:
-      'My husband and I recently moved here and we were in search of a new pizza place. This pizza exceeded everything we expected. Such a welcoming atmosphere, with the kindest woman that served us. So delicious it was hard to let it cool down, but worth every mouth burn! We will be back.',
-  },
-  {
-    name: 'J L',
-    rating: 5,
-    quote:
-      'Love Branch Pizza. You can actually taste each of the ingredients on the pizza. The sauce, cheese and toppings all have great flavor. The cheese is particularly good. Do yourself a favor and get a pizza.',
+    quote: 'So delicious it was hard to let it cool down, but worth every mouth burn!',
   },
   {
     name: 'Stacy Ross',
     rating: 5,
     quote:
-      'We chose Branch because it was local. We had the Old World pizza and we agree that it’s some of the best we’ve had in quite a while. The garlic knots were fluffy and delicious. Overall great choice!',
+      'We had the Old World pizza and we agree that it’s some of the best we’ve had in quite a while.',
   },
   {
-    name: 'Scott Jason',
+    name: 'Monica Odum',
     rating: 5,
     quote:
-      'The garlic knots are delicious! Excellent taste with the marinara. I do appreciate a hearty amount of meat and it’s pretty packed with it. The cheese pizza was devoured by my 5 year old. Friendly staff as well!',
+      'Garlic knots were FRESH and the seasoning was perfect! You can tell they prepare those in house.',
   },
   {
-    name: 'Julie',
+    name: 'Kerry-Beth Golliver',
     rating: 5,
     quote:
-      'Delicious food and great service! We ordered a large pepperoni pizza, lasagna dinner and mozzarella sticks. Will definitely go again.',
+      'We wanted a place to eat dinner and we fell into this place. SO GLAD WE DID. It was absolutely delicious.',
+  },
+  {
+    name: 'J L',
+    rating: 5,
+    quote:
+      'You can actually taste each of the ingredients on the pizza. The sauce, cheese and toppings all have great flavor.',
   },
   {
     name: 'Steve Newbauer',
     rating: 5,
     quote: 'Fantastic pies, try the homemade hot honey!',
-  },
-  {
-    name: 'Scott Harvey',
-    rating: 5,
-    quote: 'Delicious pizza, great service. Local favorite!',
-  },
-]
-
-// ---------------------------------------------------------------------------
-// Food & atmosphere gallery (owner-supplied). alt doubles as on-site captions.
-// ---------------------------------------------------------------------------
-export const gallery = [
-  { src: '/images/pepperoni-cup-rack.webp', alt: 'Signature crisped pepperoni-cup pizza fresh off the rack' },
-  { src: '/images/pepperoni-cup-top.webp', alt: 'Close-up of curled, crispy-edged pepperoni cups' },
-  { src: '/images/classic-pepperoni.webp', alt: 'Classic pepperoni pizza held fresh from the oven' },
-  { src: '/images/bacon-cheddar-bar.webp', alt: "Founder's Favorite bacon and cheddar pizza" },
-  { src: '/images/bacon-cheddar-box.webp', alt: 'Bacon-cheddar pizza in the box with a side of ranch' },
-  { src: '/images/white-bacon-pizza.webp', alt: 'White garlic-butter bacon pizza' },
-  { src: '/images/pepperoni-pineapple.webp', alt: 'Pepperoni and pineapple pizza' },
-  { src: '/images/bbq-chicken-pickle.webp', alt: 'BBQ chicken pizza topped with pickles' },
-  { src: '/images/pepperoni-cup-bar.webp', alt: 'Hand-held pepperoni-cup pizza at the Branch Pizza bar' },
-  { src: '/images/neon-love-pizza.webp', alt: '"All you need is love & pizza" neon sign inside Branch Pizza' },
-  { src: '/images/storefront-neon-night.webp', alt: 'Branch Pizza storefront glowing at dusk on the Sunbury square' },
-]
-
-// Our-story timeline.
-export const storyTimeline = [
-  {
-    year: '1977',
-    title: 'Doors Open on the Square',
-    body: 'Branch Pizza first fired up its ovens in downtown Sunbury, hand-tossing pies for a small Ohio town that quickly made them a Friday-night tradition.',
-  },
-  {
-    year: 'The Recipe',
-    title: 'Pepperoni That Curls',
-    body: 'It’s the little things, real cheese you can taste, sauce made in-house, and Old World pepperoni that crisps up into golden cups. Regulars will tell you: accept no substitutes.',
-  },
-  {
-    year: 'Today',
-    title: 'Award-Winning & Family-Run',
-    body: 'Voted Grubhub’s best in town two years running and proudly women-owned, Branch Pizza still serves the same hometown pride it did on day one, now with a full bar to go with your slice.',
   },
 ]

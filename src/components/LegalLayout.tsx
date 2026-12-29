@@ -1,39 +1,25 @@
 import type { ReactNode } from 'react'
 
-// Shared shell for the Privacy / Terms / Accessibility pages: dark header +
-// prose column with consistent typography.
 export default function LegalLayout({
   title,
   updated,
   children,
 }: {
-  readonly title: string
-  readonly updated: string
-  readonly children: ReactNode
+  title: string
+  updated: string
+  children: ReactNode
 }) {
   return (
     <>
-      <section className="relative overflow-hidden">
-        <img
-          src="/images/storefront-neon-night.webp"
-          alt="Branch Pizza storefront at dusk"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="smoke-overlay absolute inset-0" aria-hidden="true" />
-        <div className="container-x relative z-10 pt-36 pb-14 text-center">
-          <p className="eyebrow">Branch Pizza</p>
-          <h1 className="mt-3 font-display text-display-lg-mobile text-cream md:text-[56px]">
-            {title}
-          </h1>
-          <p className="mt-4 text-label-lg uppercase tracking-[0.18em] text-cream-faint">
-            Last updated {updated}
-          </p>
+      <section className="top bg-[var(--ranch)]">
+        <div className="wrap">
+          <h1 className="h-lg">{title}</h1>
+          <p className="mt-4 font-semibold">Last updated {updated}</p>
         </div>
       </section>
-
-      <section className="bg-paper py-20 md:py-24">
-        <div className="container-x max-w-3xl">
-          <div className="legal-prose space-y-6 text-body-md text-ink-soft">{children}</div>
+      <section className="bg-white pb-24 pt-2">
+        <div className="wrap">
+          <div className="prose-legal">{children}</div>
         </div>
       </section>
     </>

@@ -18,13 +18,14 @@
   to = "/.netlify/functions/reviews"
   status = 200
 
-# Prerendered per-route HTML is served directly (Netlify serves existing files
-# before applying this fallback). The fallback only catches client-side routes
-# that have no prerendered file.
+# Is online ordering switched on at the register right now?
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/api/ordering"
+  to = "/.netlify/functions/ordering"
   status = 200
+
+# Every page is prerendered, so there is no catch-all here on purpose: an unknown
+# address gets dist/404.html with a real 404 status.
 
 [[headers]]
   for = "/assets/*"
@@ -37,6 +38,6 @@
     Cache-Control = "public, max-age=2592000"
 
 [[headers]]
-  for = "/videos/*"
+  for = "/fonts/*"
   [headers.values]
-    Cache-Control = "public, max-age=2592000"
+    Cache-Control = "public, max-age=31536000, immutable"
