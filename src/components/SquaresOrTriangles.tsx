@@ -46,7 +46,7 @@ export default function SquaresOrTriangles() {
           src="/images/pepperoni-cup-top.webp"
           srcSet="/images/pepperoni-cup-top-700.webp 700w, /images/pepperoni-cup-top.webp 1131w"
           sizes="(max-width: 700px) 70vh, 100vw"
-          alt="Pepperoni pizza cut into triangles, held up at the bar"
+          alt="Pepperoni pizza cut into triangles"
           width={1131}
           height={1600}
           loading="lazy"

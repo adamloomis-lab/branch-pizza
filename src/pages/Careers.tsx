@@ -9,8 +9,8 @@ export default function Careers() {
           <div className="pb-4 lg:pb-24">
             <h1 className="h-xl max-w-[10ch]">Want to work here?</h1>
             <p className="lede mt-7 max-w-[30rem]">
-              Kitchen, front counter or bar, tell us where you’d fit. We may not have a spot open today, but
-              we’re always glad to hear from good people who like good pizza.
+              Kitchen or front counter, tell us where you’d fit. We may not have a spot open today, but we’re
+              always glad to hear from good people who like good pizza.
             </p>
             <a href="#apply" className="btn btn-red on-dark mt-8">
               Tell us about you
@@ -20,7 +20,7 @@ export default function Careers() {
             src="/images/pepperoni-cup-bar.webp"
             srcSet="/images/pepperoni-cup-bar-700.webp 700w, /images/pepperoni-cup-bar.webp 1200w"
             sizes="(max-width: 1023px) 92vw, 42vw"
-            alt="One of our crew holding up a cup pepperoni pizza at the bar"
+            alt="One of our crew holding up a cup pepperoni pizza"
             width={1200}
             height={1600}
             fetchPriority="high"

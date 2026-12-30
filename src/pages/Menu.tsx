@@ -42,12 +42,12 @@ const jump = [
     id: slug(t),
     label: t === 'Beverages' ? 'Drinks' : t,
   })),
-  { id: 'bar', label: 'The bar' },
+  { id: 'beer-and-wine', label: 'Beer and wine' },
 ]
 const fresh = [
   ['pepperoni-cup-rack', 'Pizza covered in crispy pepperoni cups, just out of the oven'],
-  ['white-bacon-pizza', 'White pizza with chicken and bacon, held up at the bar'],
-  ['classic-pepperoni', 'Pepperoni pizza cut in squares, held up at the bar'],
+  ['white-bacon-pizza', 'White pizza with chicken and bacon, fresh out of the kitchen'],
+  ['classic-pepperoni', 'Pepperoni pizza cut in squares, ready to eat'],
 ]
 const photo: Record<string, string> = {
   'Old World': 'old-world',
@@ -558,14 +558,11 @@ export default function Menu() {
       <Group title="Dessert" />
       <Group title="Beverages" tint="var(--ranch)" />
 
-      <section id="bar" className="menu-sec bg-[var(--ink)] text-white">
+      <section id="beer-and-wine" className="menu-sec bg-[var(--ink)] text-white">
         <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-20">
           <div>
-            <h2 className="h-lg">The bar.</h2>
-            <p className="lede mt-5 max-w-[26rem]">
-              It’s a full bar, so ask for a mixed drink too. Beers come and go, and we’ll tell you what’s cold
-              tonight.
-            </p>
+            <h2 className="h-lg">Beer and wine.</h2>
+            <p className="lede mt-5 max-w-[26rem]">Beers come and go, so ask what’s cold tonight.</p>
             <h3 className="h-md mt-10">Wine</h3>
             <p className="lede mt-3">{barMenu.wine.map((w) => w.name).join(', ')}.</p>
             <img

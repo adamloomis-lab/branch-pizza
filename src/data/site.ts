@@ -15,7 +15,7 @@ export const company = {
   established: '1977',
   // One-liner used in hero / meta.
   shortBlurb:
-    'Pizza on the square in Sunbury, Ohio. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, plus garlic knots, wings, subs and a full bar.',
+    'Pizza on the square in Sunbury, Ohio. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, plus garlic knots, wings, subs, beer and wine.',
   phone: '(740) 965-3383',
   phoneHref: 'tel:+17409653383',
   smsHref: 'sms:+17409653383',
@@ -438,7 +438,7 @@ export const buildYourOwn = {
 export const startersMenu: MenuGroup[] = startersMenuRaw.map(applyGroup)
 export const subsMenu: MenuGroup[] = subsMenuRaw.map(applyGroup)
 
-// Beer & wine, shown as simple lists (full bar).
+// Beer & wine, shown as simple lists. There is no sit-down bar.
 // Each drink carries a style so the menu can color-code and tag it.
 export type Drink = { name: string; style: string }
 export const barMenu: { beer: Drink[]; wine: Drink[] } = {

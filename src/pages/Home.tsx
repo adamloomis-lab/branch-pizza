@@ -18,9 +18,7 @@ function Tonight() {
         <div>
           <h2 className="h-xl">{statusLine(status)}.</h2>
           <HolidayNote className="lede mt-7 space-y-1" />
-          <p className="lede mt-7 max-w-[34rem]">
-            Eat in, grab a seat at the bar, or call ahead and pick it up.
-          </p>
+          <p className="lede mt-7 max-w-[34rem]">Eat in, or call ahead and pick it up.</p>
           <div className="on-dark mt-8 flex flex-wrap gap-3">
             <OrderButton />
             <a href={company.mapsDir} target="_blank" rel="noopener noreferrer" className="btn btn-white">
@@ -61,11 +59,11 @@ function Room() {
         <div className="words">
           <h2 className="h-xl">Or stay a while.</h2>
           <p className="lede mt-6 max-w-[32rem]">
-            We’ve got a full bar, cold beer, Keno on the screen and tables out front. Come for a pizza and end
-            up staying for two.
+            We’ve got cold beer, wine, Keno on the screen and tables out front. Come for a pizza and end up
+            staying for two.
           </p>
-          <Link href="/menu#bar" className="btn btn-red on-dark mt-8">
-            See what’s at the bar
+          <Link href="/menu#beer-and-wine" className="btn btn-red on-dark mt-8">
+            See our beer and wine
           </Link>
         </div>
         <figure className="patio">

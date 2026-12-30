@@ -274,7 +274,7 @@ export function getPageMeta(rawPath: string): PageMeta {
       return {
         title: 'Branch Pizza | Pizza in Sunbury, OH | No Debate, Just Delicious',
         description:
-          'Pizza on the square in Sunbury, OH. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, wings, subs and a full bar. (740) 965-3383.',
+          'Pizza on the square in Sunbury, OH. Crispy cup pepperoni, 19 specialty pies, half and half if you can’t agree, wings, subs, beer and wine. (740) 965-3383.',
         canonical: pageUrl('/'),
         ogImage,
         jsonLd: [restaurantSchema(), websiteSchema(), faqSchema()],
@@ -283,7 +283,7 @@ export function getPageMeta(rawPath: string): PageMeta {
       return {
         title: 'Menu and Prices | Branch Pizza, Sunbury OH',
         description:
-          'The full Branch Pizza menu with prices: 19 specialty pies, build your own, garlic knots, wings, subs, salads, dinners and the bar. Sunbury, OH. (740) 965-3383.',
+          'The full Branch Pizza menu with prices: 19 specialty pies, build your own, garlic knots, wings, subs, salads, dinners, beer and wine. Sunbury, OH. (740) 965-3383.',
         canonical: pageUrl('/menu'),
         ogImage,
         jsonLd: [
@@ -341,7 +341,7 @@ export function getPageMeta(rawPath: string): PageMeta {
       return {
         title: 'Jobs at Branch Pizza | Sunbury, OH',
         description:
-          'Want to work at a pizza place on the square in Sunbury? Kitchen, front counter or bar, tell us about yourself and send your application online.',
+          'Want to work at a pizza place on the square in Sunbury? Kitchen or front counter, tell us about yourself and send your application online.',
         canonical: pageUrl('/careers'),
         ogImage,
         jsonLd: [
